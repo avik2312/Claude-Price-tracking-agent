@@ -30,6 +30,11 @@
     "url": "https://www.reiss.com/style/sv189325/d63325",
     "host": "reiss.com",
     "error": "page returned 403"
+   },
+   {
+    "url": "https://www.johnlewis.com/reiss-fossil-funnel-neck-coat-oatmeal/p115988223?s_share=jlappdroid",
+    "host": "johnlewis.com",
+    "error": "Page.goto: net::ERR_HTTP2_PROTOCOL_ERROR at https://www.johnlewis.com/reiss-fossil-funnel-neck-coat-oatmeal/p115988223?s_share=jlappdroid"
    }
   ],
   "warned": true,
