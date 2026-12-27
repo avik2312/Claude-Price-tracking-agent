@@ -1,0 +1,86 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Low Watch</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{color-scheme:light dark}
+body{font:16px/1.45 system-ui,sans-serif;max-width:30rem;margin:auto;padding:16px}
+section{border:1px solid #8886;border-radius:12px;padding:12px;margin:12px 0}
+.deal{border:3px solid #e0b400}
+button{font:inherit;padding:10px 14px}
+textarea{width:100%;height:8rem}
+a{margin-right:12px}
+</style></head><body>
+<h1>Low Watch</h1>
+<p id="status">Loading prices…</p>
+<div id="list"></div>
+<p><a id="edit">Add or remove items</a></p>
+<button id="on">Turn on notifications</button>
+<div id="setup" hidden><p>Copy all of this into a GitHub secret named PUSH. Keep it private.</p><textarea id="code" readonly></textarea></div>
+<script>
+const owner=location.hostname.split('.')[0],repo=location.pathname.split('/')[1];
+const $=i=>document.getElementById(i),SYM={EUR:'€',GBP:'£',USD:'$'};
+const el=(tag,text,parent)=>{const e=document.createElement(tag);e.textContent=text;parent.append(e);return e};
+$('edit').href=`https://github.com/${owner}/${repo}/edit/main/items.json`;
+navigator.serviceWorker?.register('sw.js');
+function load(){
+fetch(`https://raw.githubusercontent.com/${owner}/${repo}/main/data.json?t=${Date.now()}`)
+.then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
+  const rows=Object.values(d).sort((a,b)=>!!b.reason-!!a.reason);
+  const n=rows.filter(r=>r.reason&&!r.error).length;
+  $('status').textContent=n?`${n} price alert${n>1?'s':''}`:'No price alerts right now';
+  $('list').textContent='';
+  for(const r of rows){
+    const s=el('section','',$('list')),money=v=>SYM[r.currency]+v;
+    if(r.reason&&!r.error){s.className='deal';el('strong',r.reason,s)}
+    el('h2',r.name,s);
+    const h=r.history||[];
+    if(h.length){const v=h.map(x=>x[1]);el('p',`${money(v.at(-1))} on ${h.at(-1)[0]}. Low ${money(Math.min(...v))} since ${h[0][0]}.`,s)}
+    if(r.error)el('p',`Last check (${r.checked}) failed: ${r.error}`,s);
+    for(const q of r.sellers||[{url:r.url,host:'Open shop page'}]){
+      const p=el('p','',s);el('a',q.host,p).href=q.url;
+      p.append(q.price?money(q.price):q.error?'check failed':'');
+    }
+    el('button','Add reseller link',s).onclick=()=>addLink(r.url);
+  }
+}).catch(()=>$('status').textContent='No prices yet. Run the check once in GitHub.');
+}
+async function addLink(main){
+  const link=(prompt('Paste the product page link from the reseller')||'').trim();
+  if(!link)return;
+  if(!/^https:\/\//i.test(link))return alert('The link must start with https://');
+  const token=localStorage.getItem('token')||(prompt('Paste your GitHub access token (asked once)')||'').trim();
+  if(!token)return;
+  const api=`https://api.github.com/repos/${owner}/${repo}/contents/items.json`,headers={Authorization:`Bearer ${token}`};
+  try{
+    let res=await fetch(api,{headers,cache:'no-store'});
+    if(!res.ok)throw res.status;
+    const file=await res.json();
+    const items=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content.replace(/\n/g,'')),c=>c.charCodeAt(0))));
+    const item=items.find(i=>i.url===main);
+    if(!item)throw 'item not found';
+    item.more=[...new Set([...(item.more||[]),link])];
+    const bytes=new TextEncoder().encode(JSON.stringify(items,null,1));
+    res=await fetch(api,{method:'PUT',headers,body:JSON.stringify({message:'Add reseller link',sha:file.sha,content:btoa(String.fromCharCode(...bytes))})});
+    if(!res.ok)throw res.status;
+    localStorage.setItem('token',token);
+    alert('Saved. The price check is starting. Reopen the app in a few minutes.');
+  }catch(e){
+    if(e===401)localStorage.removeItem('token');
+    alert('Couldn’t save the link ('+e+'). Check your token and try again.');
+  }
+}
+load();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+$('on').onclick=async()=>{
+  try{
+    if(await Notification.requestPermission()!=='granted')throw new Error('permission not given');
+    const reg=await navigator.serviceWorker.ready;
+    await (await reg.pushManager.getSubscription())?.unsubscribe();
+    const keys=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+    const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:await crypto.subtle.exportKey('raw',keys.publicKey)});
+    const jwk=await crypto.subtle.exportKey('jwk',keys.privateKey);
+    $('code').value=JSON.stringify({sub,key:jwk.d});$('setup').hidden=false;
+  }catch(e){alert('Couldn’t turn on notifications: '+e.message+'. On iPhone, add this page to your Home Screen first.')}
+};
+</script></body></html>
