@@ -2,29 +2,49 @@
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Low Watch</title>
 <link rel="manifest" href="manifest.json">
 <style>
-:root{color-scheme:light dark}
-body{font:16px/1.45 system-ui,sans-serif;max-width:30rem;margin:auto;padding:16px}
-section{border:1px solid #8886;border-radius:12px;padding:12px;margin:12px 0}
-.deal{border:3px solid #e0b400}
-button{font:inherit;padding:10px 14px}
-textarea{width:100%;height:8rem}
-a{margin-right:12px}
+:root{color-scheme:light dark;--bg:#f2f3f7;--card:#fff;--ink:#14161c;--mute:#697083;--acc:#4f46e5;--soft:#eeedfd;--deal:#0d8a5b}
+@media(prefers-color-scheme:dark){:root{--bg:#0e0f13;--card:#1a1c23;--ink:#f1f2f6;--mute:#9aa1b4;--acc:#8b83ff;--soft:#272647;--deal:#3ecf8e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,sans-serif}
+main{max-width:30rem;margin:auto;padding:calc(20px + env(safe-area-inset-top)) 16px 110px}
+h1{font-size:2rem;margin:0;letter-spacing:-.02em}
+#status{color:var(--mute);margin:2px 0 18px}
+section{background:var(--card);border-radius:20px;padding:18px;margin-bottom:14px;box-shadow:0 2px 12px #0000000f}
+h2{font-size:1rem;margin:4px 0}
+strong{display:inline-block;background:var(--deal);color:var(--card);font-size:.75rem;padding:3px 10px;border-radius:99px}
+.price{font-size:2rem;font-weight:750;margin:2px 0}
+p{margin:6px 0}.note{color:var(--mute);font-size:.85rem}
+section p:has(a){display:flex;justify-content:space-between;gap:8px;padding:10px 0;margin:0;border-top:1px solid #8883}
+a{color:var(--acc);text-decoration:none;font-weight:600}
+button,input,select,textarea{font:inherit;border-radius:12px;border:0}
+button{background:var(--acc);color:#fff;font-weight:650;padding:12px 16px}
+section button{background:var(--soft);color:var(--acc);width:100%;margin-top:8px}
+input,select,textarea{width:100%;background:var(--bg);color:var(--ink);padding:12px;margin-bottom:10px}
+dialog{background:var(--card);color:var(--ink);border:0;border-radius:24px 24px 0 0;width:100%;max-width:30rem;margin:auto auto 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom))}
+dialog::backdrop{background:#0007}
+.close{float:right;background:var(--soft);color:var(--acc);padding:6px 12px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:12px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--card);box-shadow:0 -2px 12px #00000014}
+nav button{flex:1;max-width:14rem}nav button+button{background:var(--soft);color:var(--acc)}
 </style></head><body>
+<main>
 <h1>Low Watch</h1>
 <p id="status">Loading prices…</p>
 <div id="list"></div>
-<details><summary>Add item</summary>
-<form id="f" style="display:grid;gap:8px;margin-top:8px">
-<input name="name" placeholder="Item name" required style="font:inherit;padding:8px">
-<input name="url" type="url" placeholder="Product page link" required pattern="https://.*" style="font:inherit;padding:8px">
-<select name="currency" style="font:inherit;padding:8px"><option>GBP</option><option>EUR</option><option>USD</option></select>
-<input name="target" type="number" min="0" step="0.01" placeholder="Target price (optional)" style="font:inherit;padding:8px">
-<button>Save item</button></form></details>
-<p><a id="edit">Edit or remove items on GitHub</a></p>
-<p><label>GitHub access token (needed once, to add links)<br><input id="token" type="password" autocomplete="off" style="width:100%;font:inherit;padding:8px"></label></p>
+</main>
+<nav><button onclick="add.showModal()">＋ Add item</button><button onclick="cfg.showModal()">Settings</button></nav>
+<dialog id="add"><button class="close" onclick="add.close()">Close</button><h2>Add item</h2>
+<form id="f">
+<input name="name" placeholder="Item name" required>
+<input name="url" type="url" placeholder="Product page link" required pattern="https://.*">
+<select name="currency" aria-label="Currency"><option>GBP</option><option>EUR</option><option>USD</option></select>
+<input name="target" type="number" min="0" step="0.01" placeholder="Target price (optional)">
+<button>Save item</button></form></dialog>
+<dialog id="cfg"><button class="close" onclick="cfg.close()">Close</button><h2>Settings</h2>
+<input id="token" type="password" autocomplete="off" placeholder="GitHub access token" aria-label="GitHub access token">
 <p><button id="save">Save token</button> <span id="saved" role="status"></span></p>
-<button id="on">Turn on notifications</button>
-<div id="setup" hidden><p>Copy all of this into a GitHub secret named PUSH. Keep it private.</p><textarea id="code" readonly></textarea></div>
+<p><button id="on">Turn on notifications</button></p>
+<div id="setup" hidden><p>Copy all of this into a GitHub secret named PUSH. Keep it private.</p><textarea id="code" rows="5" readonly></textarea></div>
+<p><a id="edit">Edit or remove items on GitHub</a></p></dialog>
 <script>
 const owner=location.hostname.split('.')[0],repo=location.pathname.split('/')[1];
 const $=i=>document.getElementById(i),SYM={EUR:'€',GBP:'£',USD:'$'};
@@ -43,7 +63,7 @@ fetch(`https://raw.githubusercontent.com/${owner}/${repo}/main/data.json?t=${Dat
     if(r.reason&&!r.error){s.className='deal';el('strong',r.reason,s)}
     el('h2',r.name,s);
     const h=r.history||[];
-    if(h.length){const v=h.map(x=>x[1]);el('p',`${money(v.at(-1))} on ${h.at(-1)[0]}. Low ${money(Math.min(...v))} since ${h[0][0]}.`,s)}
+    if(h.length){const v=h.map(x=>x[1]);el('p',money(v.at(-1)),s).className='price';el('p',`Low ${money(Math.min(...v))} since ${h[0][0]} · checked ${h.at(-1)[0]}`,s).className='note'}
     if(r.error)el('p',`Last check (${r.checked}) failed: ${r.error}`,s);
     for(const q of r.sellers||[{url:r.url,host:'Open shop page'}]){
       const p=el('p','',s);el('a',q.host,p).href=q.url;
@@ -65,7 +85,7 @@ async function addLink(main){
 }
 async function saveItems(change,message){
   const token=localStorage.getItem('token')||$('token').value.trim();
-  if(!token){alert('First paste your token in the box near the bottom and tap Save token.');return false}
+  if(!token){alert('First paste your token in Settings and tap Save token.');return false}
   const api=`https://api.github.com/repos/${owner}/${repo}/contents/items.json`,headers={Authorization:`Bearer ${token}`};
   try{
     let res=await fetch(api,{headers,cache:'no-store'});
@@ -92,7 +112,7 @@ $('f').onsubmit=async e=>{
     if(items.some(i=>i.url===d.url.trim()))throw 'that link is already listed';
     items.push({name:d.name.trim(),currency:d.currency,target:d.target?+d.target:null,url:d.url.trim()});
   },'Add item');
-  if(ok)e.target.reset();
+  if(ok){e.target.reset();$('add').close()}
 };
 load();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
