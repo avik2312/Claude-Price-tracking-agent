@@ -14,6 +14,8 @@ a{margin-right:12px}
 <p id="status">Loading prices…</p>
 <div id="list"></div>
 <p><a id="edit">Add or remove items</a></p>
+<p><label>GitHub access token (needed once, to add links)<br><input id="token" type="password" autocomplete="off" style="width:100%;font:inherit;padding:8px"></label></p>
+<p><button id="save">Save token</button> <span id="saved" role="status"></span></p>
 <button id="on">Turn on notifications</button>
 <div id="setup" hidden><p>Copy all of this into a GitHub secret named PUSH. Keep it private.</p><textarea id="code" readonly></textarea></div>
 <script>
@@ -48,8 +50,8 @@ async function addLink(main){
   const link=(prompt('Paste the product page link from the reseller')||'').trim();
   if(!link)return;
   if(!/^https:\/\//i.test(link))return alert('The link must start with https://');
-  const token=localStorage.getItem('token')||(prompt('Paste your GitHub access token (asked once)')||'').trim();
-  if(!token)return;
+  const token=localStorage.getItem('token')||$('token').value.trim();
+  if(!token)return alert('First paste your token in the box at the bottom of the page and tap Save token.');
   const api=`https://api.github.com/repos/${owner}/${repo}/contents/items.json`,headers={Authorization:`Bearer ${token}`};
   try{
     let res=await fetch(api,{headers,cache:'no-store'});
@@ -65,10 +67,12 @@ async function addLink(main){
     localStorage.setItem('token',token);
     alert('Saved. The price check is starting. Reopen the app in a few minutes.');
   }catch(e){
-    if(e===401)localStorage.removeItem('token');
+    if(e===401){localStorage.removeItem('token');$('saved').textContent='Token rejected. Paste a new one.'}
     alert('Couldn’t save the link ('+e+'). Check your token and try again.');
   }
 }
+if(localStorage.getItem('token'))$('saved').textContent='Token saved on this device';
+$('save').onclick=()=>{const t=$('token').value.trim();if(!t)return;localStorage.setItem('token',t);$('token').value='';$('saved').textContent='Token saved on this device'};
 load();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
