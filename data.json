@@ -1,0 +1,40 @@
+{
+ "https://eu.macadegolf.com/products/club-knit-polo-grey?variant=58426209141120": {
+  "history": [
+   [
+    "2026-12-27",
+    170.0
+   ]
+  ],
+  "reason": null,
+  "alerted": null,
+  "error": null,
+  "checked": "2026-12-27",
+  "sellers": [
+   {
+    "url": "https://eu.macadegolf.com/products/club-knit-polo-grey?variant=58426209141120",
+    "host": "eu.macadegolf.com",
+    "price": 170.0
+   }
+  ],
+  "warned": false,
+  "name": "Macade Club Knit Polo, grey",
+  "url": "https://eu.macadegolf.com/products/club-knit-polo-grey?variant=58426209141120",
+  "currency": "EUR"
+ },
+ "https://www.reiss.com/style/sv189325/d63325": {
+  "error": "no seller could be read",
+  "checked": "2026-12-27",
+  "sellers": [
+   {
+    "url": "https://www.reiss.com/style/sv189325/d63325",
+    "host": "reiss.com",
+    "error": "page returned 403"
+   }
+  ],
+  "warned": true,
+  "name": "Reiss Fossil coat, oatmeal",
+  "url": "https://www.reiss.com/style/sv189325/d63325",
+  "currency": "GBP"
+ }
+}
