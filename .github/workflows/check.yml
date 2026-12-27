@@ -1,0 +1,27 @@
+name: Check prices
+on:
+  schedule:
+    - cron: "17 7 * * *"
+  workflow_dispatch:
+  push:
+    paths: [items.json]
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright pywebpush && playwright install --with-deps chromium
+      - run: python check.py
+        env:
+          PUSH: ${{ secrets.PUSH }}
+          TEST: ${{ github.event_name }}
+      - run: |
+          git config user.name price-bot
+          git config user.email price-bot@users.noreply.github.com
+          git add data.json
+          git diff --staged --quiet || (git commit -m "Update prices" && git push)
