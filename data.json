@@ -24,12 +24,16 @@
    [
     "2027-01-01",
     170.0
+   ],
+   [
+    "2027-01-02",
+    170.0
    ]
   ],
   "reason": null,
   "alerted": null,
   "error": null,
-  "checked": "2027-01-01",
+  "checked": "2027-01-02",
   "sellers": [
    {
     "url": "https://eu.macadegolf.com/products/club-knit-polo-grey?variant=58426209141120",
@@ -44,7 +48,7 @@
  },
  "https://www.reiss.com/style/sv189325/d63325": {
   "error": "no seller could be read",
-  "checked": "2027-01-01",
+  "checked": "2027-01-02",
   "sellers": [
    {
     "url": "https://www.reiss.com/style/sv189325/d63325",
